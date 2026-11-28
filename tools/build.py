@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Regenerate the publication list inside index.html from data/publications.json.
+"""Update index.html: regenerate the publication list and stamp asset versions.
 
 Usage:  python3 tools/build.py
-Edit data/publications.json (add a paper, update citations), then run this script.
+Run it after editing data/publications.json, assets/style.css or assets/main.js.
+
+1. Rebuilds the list between the PUBS markers from data/publications.json.
+2. Adds a version tag (?v=...) to the style.css and main.js links. The tag is a
+   short fingerprint of each file, so browsers load a changed file right away
+   instead of reusing an old saved copy.
 """
-import html, json, re, pathlib
+import hashlib, html, json, re, pathlib
 from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -43,8 +48,21 @@ def main():
     new, n = re.subn(r"(<!-- PUBS:START -->).*?(\n[ \t]*<!-- PUBS:END -->)",
                      lambda m: m.group(1) + "\n" + "\n".join(blocks) + m.group(2), page, flags=re.S)
     if n != 1: raise SystemExit("PUBS markers not found in index.html")
+    new = stamp_assets(new)
     (ROOT / "index.html").write_text(new, encoding="utf-8")
     print(f"Rendered {len(pubs)} publications across {len(by_year)} years.")
+
+ASSETS = ("assets/style.css", "assets/main.js")
+
+def fingerprint(rel):
+    return hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()[:10]
+
+def stamp_assets(page):
+    for rel in ASSETS:
+        page, n = re.subn(r'(["\'])' + re.escape(rel) + r'(?:\?v=[0-9a-f]*)?\1',
+                          lambda m: f"{m.group(1)}{rel}?v={fingerprint(rel)}{m.group(1)}", page)
+        if n != 1: raise SystemExit(f"Expected exactly one link to {rel} in index.html, found {n}")
+    return page
 
 if __name__ == "__main__":
     main()
