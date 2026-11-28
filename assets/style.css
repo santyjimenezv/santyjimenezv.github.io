@@ -9,6 +9,7 @@
   --bg:#f7f6f2; --surface:#ffffff; --text:#1d2130; --muted:#5b6275; --line:#e3e1d9;
   --accent:#1f4fa8; --accent-soft:#e6edf9; --star:#c98a12;}
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--font);-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-decoration:none}
